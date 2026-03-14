@@ -1,0 +1,18 @@
+# Environment and Virtual Envs
+venv/
+.venv/
+.venv310/
+.env
+
+# ADK and State
+.adk/
+pantry.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDEs
+.vscode/
+.idea/
