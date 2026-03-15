@@ -420,6 +420,38 @@
   background: rgba(255, 255, 255, 0.03);
 }
 
+.cam-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.auto-scan-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: #888;
+  padding: 0.2rem 0.6rem;
+  border-radius: 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.auto-scan-toggle:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ccc;
+}
+
+.auto-scan-toggle.active {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
 .camera-label {
   display: flex;
   align-items: center;
@@ -450,15 +482,56 @@
   background: #000;
 }
 
-.scan-label {
-  padding: 0.5rem 0.8rem;
-  font-size: 0.72rem;
-  color: var(--primary);
+.snapshot-preview {
+  padding: 0.4rem 0.6rem;
+  background: rgba(0, 0, 0, 0.4);
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  border-top: 1px solid rgba(16, 185, 129, 0.2);
-  background: rgba(16, 185, 129, 0.05);
+  gap: 0.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.72rem;
+  color: #888;
+}
+
+.snapshot-preview img {
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.scan-actions {
+  padding: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.capture-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  color: #666;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.capture-btn.ready {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.capture-btn.ready:hover {
+  background: rgba(16, 185, 129, 0.25);
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.3);
+  transform: scale(1.02);
 }
 
 .camera-overlay .close-btn {

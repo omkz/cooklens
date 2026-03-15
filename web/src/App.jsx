@@ -1,18 +1,21 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Camera, CameraOff, Send, ChefHat, Package, Phone, PhoneOff, X, Mic, RefrigeratorIcon } from 'lucide-react';
+import { Camera, CameraOff, Send, ChefHat, Package, Phone, PhoneOff, X, RefrigeratorIcon, ScanLine, Eye, EyeOff } from 'lucide-react';
 import './App.css';
 
+const VIDEO_QUALITY = 0.8; // JPEG quality
 const CANVAS_W = 640;
 const CANVAS_H = 480;
-const VIDEO_FRAME_INTERVAL_MS = 2000; // send a frame every 2 seconds
+const AUTO_SCAN_INTERVAL = 2000; // 1 frame every 2 seconds for auto-mode
 
 const App = () => {
     const [messages, setMessages] = useState([
         { role: 'assistant', text: '👋 Halo! Saya CookLens. Klik "Start Live Session" untuk mulai bicara, atau aktifkan kamera untuk scan bahan di kulkas!', id: 1 }
     ]);
     const [isLive, setIsLive] = useState(false);
-    const [isCameraOn, setIsCameraOn] = useState(false);
+    const [isScanning, setIsScanning] = useState(false);
+    const [isAutoScan, setIsAutoScan] = useState(false);
+    const [lastSnapshot, setLastSnapshot] = useState(null); // dataUrl for preview
     const [input, setInput] = useState('');
     const [image, setImage] = useState(null);
     const [preview, setPreview] = useState(null);
@@ -27,6 +30,7 @@ const App = () => {
     const canvasRef = useRef(null);
     const cameraStream = useRef(null);
     const videoFrameTimer = useRef(null);
+    const [isCameraOn, setIsCameraOn] = useState(false);
 
     const scrollToBottom = () => chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
     useEffect(scrollToBottom, [messages]);
@@ -95,31 +99,46 @@ const App = () => {
         setIsCameraOn(false);
     };
 
-    const captureAndSendFrame = useCallback(() => {
-        if (!videoRef.current || !canvasRef.current || ws.current?.readyState !== WebSocket.OPEN) return;
-        const ctx = canvasRef.current.getContext('2d');
-        canvasRef.current.width = CANVAS_W;
-        canvasRef.current.height = CANVAS_H;
-        ctx.drawImage(videoRef.current, 0, 0, CANVAS_W, CANVAS_H);
-        const dataUrl = canvasRef.current.toDataURL('image/jpeg', 0.7);
-        const base64 = dataUrl.split(',')[1];
-        ws.current.send(JSON.stringify({ realtime_video: base64 }));
-        console.log('[camera] frame sent');
-    }, []);
+    const captureAndSendFrame = useCallback((silent = false) => {
+        if (!videoRef.current || !canvasRef.current) return;
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', VIDEO_QUALITY);
+        setLastSnapshot(dataUrl);
 
-    const startSendingVideoFrames = useCallback(() => {
-        stopSendingVideoFrames();
-        // First frame immediately
-        setTimeout(captureAndSendFrame, 500);
-        videoFrameTimer.current = setInterval(captureAndSendFrame, VIDEO_FRAME_INTERVAL_MS);
-    }, [captureAndSendFrame]);
-
-    const stopSendingVideoFrames = useCallback(() => {
-        if (videoFrameTimer.current) {
-            clearInterval(videoFrameTimer.current);
-            videoFrameTimer.current = null;
+        if (ws.current?.readyState === WebSocket.OPEN) {
+            const base64 = dataUrl.split(',')[1];
+            ws.current.send(JSON.stringify({
+                type: 'image',
+                data: base64,
+                mimeType: 'image/jpeg'
+            }));
+            if (!silent) {
+                console.log('[camera] manual frame sent');
+                addMsg('assistant', '📷 Foto terkirim ke CookLens untuk dianalisis...');
+            }
+        } else if (!silent) {
+            addMsg('assistant', "⚠️ Start Live Session terlebih dahulu untuk mengirim foto ke CookLens.");
         }
-    }, []);
+    }, [addMsg]);
+
+    // Timer for Auto-Scan
+    useEffect(() => {
+        let timer = null;
+        if (isLive && isCameraOn && isAutoScan) {
+            console.log('[auto-scan] timer started');
+            timer = setInterval(() => {
+                captureAndSendFrame(true);
+            }, AUTO_SCAN_INTERVAL);
+        }
+        return () => {
+            if (timer) clearInterval(timer);
+        };
+    }, [isLive, isCameraOn, isAutoScan, captureAndSendFrame]);
 
     const toggleCamera = () => {
         if (isCameraOn) stopCamera();
@@ -129,7 +148,6 @@ const App = () => {
     // ── Live Session ────────────────────────────────────────────────────────
     const toggleLiveSession = async () => {
         if (isLive) {
-            stopSendingVideoFrames();
             if (micCleanup.current) micCleanup.current();
             if (ws.current) ws.current.close();
             setIsLive(false);
@@ -141,9 +159,7 @@ const App = () => {
 
             ws.current.onopen = () => {
                 setIsLive(true);
-                addMsg('assistant', '🔴 Connected! Silakan bicara atau tunjukkan bahan makanan Anda ke kamera!');
-                // If camera is already on, start sending frames
-                if (isCameraOn) startSendingVideoFrames();
+                addMsg('assistant', '🔴 Connected! Silakan bicara atau klik "📷 Kirim ke CookLens" saat kamera aktif untuk scan bahan!');
             };
 
             ws.current.onmessage = (event) => {
@@ -157,7 +173,6 @@ const App = () => {
 
             ws.current.onclose = () => {
                 setIsLive(false);
-                stopSendingVideoFrames();
             };
 
             ws.current.onerror = (e) => {
@@ -233,12 +248,11 @@ const App = () => {
     // Cleanup on unmount
     useEffect(() => {
         return () => {
-            stopSendingVideoFrames();
             if (micCleanup.current) micCleanup.current();
             if (ws.current) ws.current.close();
             if (cameraStream.current) cameraStream.current.getTracks().forEach(t => t.stop());
         };
-    }, [stopSendingVideoFrames]);
+    }, []);
 
     // ── Render ───────────────────────────────────────────────────────────────
     return (
@@ -274,18 +288,38 @@ const App = () => {
                 >
                     <div className="camera-header">
                         <span className="camera-label">
-                            <span className={`cam-dot ${isLive ? 'scanning' : ''}`}></span>
-                            {isLive ? 'Scanning bahan...' : 'Camera Preview'}
+                            <span className={`cam-dot ${isLive && isAutoScan ? 'scanning' : ''}`}></span>
+                            {isAutoScan ? 'Auto-Scan Active (1 FPS)' : 'Manual Mode'}
                         </span>
-                        <button className="close-btn" onClick={stopCamera}><X size={14} /></button>
+                        <div className="cam-header-actions">
+                            <button
+                                className={`auto-scan-toggle ${isAutoScan ? 'active' : ''}`}
+                                onClick={() => setIsAutoScan(!isAutoScan)}
+                                title={isAutoScan ? 'Matikan Auto-Scan' : 'Aktifkan Auto-Scan (Immersive)'}
+                            >
+                                {isAutoScan ? <Eye size={14} /> : <EyeOff size={14} />}
+                                <span>{isAutoScan ? 'Auto' : 'Manual'}</span>
+                            </button>
+                            <button className="close-btn" onClick={stopCamera}><X size={14} /></button>
+                        </div>
                     </div>
                     <video ref={videoRef} className="camera-feed" muted playsInline autoPlay />
-                    {isLive && (
-                        <div className="scan-label">
-                            <RefrigeratorIcon size={14} />
-                            Mengirim frame tiap {VIDEO_FRAME_INTERVAL_MS / 1000}s ke CookLens...
+                    {lastSnapshot && (
+                        <div className="snapshot-preview">
+                            <img src={lastSnapshot} alt="Last capture" />
+                            <span>{isAutoScan ? 'Streaming...' : 'Terakhir dikirim'}</span>
                         </div>
                     )}
+                    <div className="scan-actions">
+                        <button
+                            onClick={() => captureAndSendFrame(false)}
+                            className={`capture-btn ${isLive ? 'ready' : ''}`}
+                            disabled={isAutoScan}
+                        >
+                            <ScanLine size={16} />
+                            {isAutoScan ? 'Auto-Scan Berjalan' : 'Kirim ke CookLens'}
+                        </button>
+                    </div>
                 </motion.div>
             )}
             {/* Hidden canvas for frame capture */}
