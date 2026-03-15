@@ -20,11 +20,47 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.5rem 2rem;
+  padding: 1rem 2rem;
   background: rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
-  z-index: 10;
+  z-index: 100;
+}
+
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.header-cam-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  color: #aaa;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: inherit;
+  transition: all 0.3s ease;
+}
+
+.header-cam-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.header-cam-btn.cam-active {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.2);
+}
+
+.btn-label {
+  display: inline-block;
 }
 
 .logo {
@@ -358,4 +394,83 @@
   left: -200px;
   z-index: -1;
   opacity: 0.3;
+}
+
+/* ── Camera Overlay ─────────────────────────────────────── */
+.camera-overlay {
+  position: fixed;
+  bottom: 140px;
+  right: 24px;
+  width: 280px;
+  background: rgba(10, 20, 30, 0.92);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  z-index: 200;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.camera-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.camera-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: #ccc;
+  font-weight: 600;
+}
+
+.cam-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #888;
+}
+
+.cam-dot.scanning {
+  background: var(--primary);
+  box-shadow: 0 0 8px var(--primary-glow);
+  animation: pulse-animation 1.5s infinite;
+}
+
+.camera-feed {
+  width: 100%;
+  display: block;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  background: #000;
+}
+
+.scan-label {
+  padding: 0.5rem 0.8rem;
+  font-size: 0.72rem;
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-top: 1px solid rgba(16, 185, 129, 0.2);
+  background: rgba(16, 185, 129, 0.05);
+}
+
+.camera-overlay .close-btn {
+  position: static;
+  background: rgba(255, 255, 255, 0.08);
+  color: #aaa;
+  width: 22px;
+  height: 22px;
+  box-shadow: none;
+}
+
+.camera-overlay .close-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
 }
