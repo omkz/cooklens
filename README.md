@@ -17,33 +17,23 @@ CookLens is an immersive, multimodal cooking assistant built for the **Gemini Li
 - Python 3.10+
 - [Google AI Studio API Key](https://aistudio.google.com/)
 
-### Installation
+### Running the Web App
 
-1. Install dependencies:
+CookLens comes with a premium, real-time web interface.
+
+1. Start the backend:
    ```bash
-   pip install -r requirements.txt
+   python api_server.py
    ```
 
-2. Set up environment variables:
-   Create a `.env` file:
-   ```env
-   GOOGLE_API_KEY=your_gemini_api_key
+2. Start the frontend:
+   ```bash
+   cd web
+   npm run dev
    ```
+   Visit `http://localhost:3000`.
 
 ### Running the Live Demo
-
-To see the real-time interaction capabilities:
-```bash
-python live_demo.py
-```
-
-### Running the Web UI
-
-To start the interactive Web UI:
-```bash
-adk web --port 8000
-```
-Then visit `http://127.0.0.1:8000`.
 
 ## 🏗️ Architecture
 
