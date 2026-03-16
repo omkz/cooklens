@@ -1,25 +1,30 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Camera, CameraOff, Send, ChefHat, Package, Phone, PhoneOff, X, RefrigeratorIcon, ScanLine, Eye, EyeOff } from 'lucide-react';
+import {
+    Camera, CameraOff, Send, ChefHat, Package,
+    Phone, PhoneOff, X, ScanLine, Eye, EyeOff
+} from 'lucide-react';
 import './App.css';
 
-const VIDEO_QUALITY = 0.8; // JPEG quality
-const CANVAS_W = 640;
-const CANVAS_H = 480;
-const AUTO_SCAN_INTERVAL = 2000; // 1 frame every 2 seconds for auto-mode
+// Constants for Vision
+const VIDEO_QUALITY = 0.8;
+const AUTO_SCAN_INTERVAL = 3000; // Send one frame every 3s to be balance performance/cost
 
 const App = () => {
+    // ─── State ─────────────────────────────────────────────────────────────
     const [messages, setMessages] = useState([
-        { role: 'assistant', text: '👋 Halo! Saya CookLens. Klik "Start Live Session" untuk mulai bicara, atau aktifkan kamera untuk scan bahan di kulkas!', id: 1 }
+        { role: 'assistant', text: '👋 Halo! Saya CookLens. Aktifkan kamera untuk scan isi kulkas atau klik "Start Live Session" untuk mulai bicara!', id: 1 }
     ]);
     const [isLive, setIsLive] = useState(false);
-    const [isScanning, setIsScanning] = useState(false);
     const [isAutoScan, setIsAutoScan] = useState(false);
-    const [lastSnapshot, setLastSnapshot] = useState(null); // dataUrl for preview
+    const [isCameraLoading, setIsCameraLoading] = useState(false);
+    const [isCameraOn, setIsCameraOn] = useState(false);
+    const [lastSnapshot, setLastSnapshot] = useState(null);
     const [input, setInput] = useState('');
     const [image, setImage] = useState(null);
     const [preview, setPreview] = useState(null);
 
+    // ─── Refs ──────────────────────────────────────────────────────────────
     const ws = useRef(null);
     const micCleanup = useRef(null);
     const audioContext = useRef(null);
@@ -29,13 +34,15 @@ const App = () => {
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
     const cameraStream = useRef(null);
-    const videoFrameTimer = useRef(null);
-    const [isCameraOn, setIsCameraOn] = useState(false);
 
+    // ─── Helpers ───────────────────────────────────────────────────────────
     const scrollToBottom = () => chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
     useEffect(scrollToBottom, [messages]);
 
-    // ── Audio Playback ──────────────────────────────────────────────────────
+    const addMsg = useCallback((role, text, toolData = null) => {
+        setMessages(prev => [...prev, { role, text, tool: toolData, id: Date.now() + Math.random() }]);
+    }, []);
+
     const playAudioChunk = useCallback((base64Audio) => {
         try {
             if (!audioContext.current) {
@@ -44,7 +51,6 @@ const App = () => {
             const ctx = audioContext.current;
             if (ctx.state === 'suspended') ctx.resume();
 
-            // Gemini Live returns 24kHz PCM Int16
             const binary = atob(base64Audio);
             const bytes = new Uint8Array(binary.length);
             for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -68,29 +74,24 @@ const App = () => {
         }
     }, []);
 
-    // ── Camera ──────────────────────────────────────────────────────────────
+    // ─── Camera Logic ──────────────────────────────────────────────────────
     const startCamera = async () => {
+        setIsCameraLoading(true);
+        setIsCameraOn(true);
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { width: CANVAS_W, height: CANVAS_H }, audio: false });
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
             cameraStream.current = stream;
-            if (videoRef.current) {
-                videoRef.current.srcObject = stream;
-                videoRef.current.play();
-            }
-            setIsCameraOn(true);
-
-            // Start sending frames if already live
-            if (ws.current?.readyState === WebSocket.OPEN) {
-                startSendingVideoFrames();
-            }
+            setIsCameraLoading(false);
         } catch (err) {
             console.error('Camera error:', err);
-            alert('Could not access camera. Please grant camera permission.');
+            setIsCameraLoading(false);
+            setIsCameraOn(false);
+            alert('Gagal mengakses kamera. Pastikan izin kamera sudah diberikan.');
         }
     };
 
     const stopCamera = () => {
-        stopSendingVideoFrames();
+        setIsAutoScan(false);
         if (cameraStream.current) {
             cameraStream.current.getTracks().forEach(t => t.stop());
             cameraStream.current = null;
@@ -98,6 +99,14 @@ const App = () => {
         if (videoRef.current) videoRef.current.srcObject = null;
         setIsCameraOn(false);
     };
+
+    useEffect(() => {
+        if (isCameraOn && !isCameraLoading && videoRef.current && cameraStream.current) {
+            const video = videoRef.current;
+            video.srcObject = cameraStream.current;
+            video.play().catch(e => console.error("Video play error:", e));
+        }
+    }, [isCameraOn, isCameraLoading]);
 
     const captureAndSendFrame = useCallback((silent = false) => {
         if (!videoRef.current || !canvasRef.current) return;
@@ -118,34 +127,27 @@ const App = () => {
                 mimeType: 'image/jpeg'
             }));
             if (!silent) {
-                console.log('[camera] manual frame sent');
                 addMsg('assistant', '📷 Foto terkirim ke CookLens untuk dianalisis...');
             }
         } else if (!silent) {
-            addMsg('assistant', "⚠️ Start Live Session terlebih dahulu untuk mengirim foto ke CookLens.");
+            addMsg('assistant', "⚠️ Hubungkan Live Session terlebih dahulu.");
         }
     }, [addMsg]);
 
-    // Timer for Auto-Scan
+    // Timer for Auto-Scan (Immersive Vision Mode)
     useEffect(() => {
         let timer = null;
         if (isLive && isCameraOn && isAutoScan) {
-            console.log('[auto-scan] timer started');
             timer = setInterval(() => {
                 captureAndSendFrame(true);
             }, AUTO_SCAN_INTERVAL);
         }
-        return () => {
-            if (timer) clearInterval(timer);
-        };
+        return () => { if (timer) clearInterval(timer); };
     }, [isLive, isCameraOn, isAutoScan, captureAndSendFrame]);
 
-    const toggleCamera = () => {
-        if (isCameraOn) stopCamera();
-        else startCamera();
-    };
+    const toggleCamera = () => isCameraOn ? stopCamera() : startCamera();
 
-    // ── Live Session ────────────────────────────────────────────────────────
+    // ─── WebSocket / Live Session ──────────────────────────────────────────
     const toggleLiveSession = async () => {
         if (isLive) {
             if (micCleanup.current) micCleanup.current();
@@ -156,12 +158,10 @@ const App = () => {
 
         try {
             ws.current = new WebSocket('ws://localhost:8001/ws');
-
             ws.current.onopen = () => {
                 setIsLive(true);
-                addMsg('assistant', '🔴 Connected! Silakan bicara atau klik "📷 Kirim ke CookLens" saat kamera aktif untuk scan bahan!');
+                addMsg('assistant', '🔴 Connected! Silakan bicara atau kirim foto bahan makanan!');
             };
-
             ws.current.onmessage = (event) => {
                 const data = JSON.parse(event.data);
                 if (data.text) addMsg('assistant', data.text);
@@ -170,17 +170,10 @@ const App = () => {
                 }
                 if (data.audio) playAudioChunk(data.audio);
             };
+            ws.current.onclose = () => setIsLive(false);
+            ws.current.onerror = () => addMsg('assistant', '❌ Connection error. Pastikan API server berjalan.');
 
-            ws.current.onclose = () => {
-                setIsLive(false);
-            };
-
-            ws.current.onerror = (e) => {
-                console.error('WebSocket error:', e);
-                addMsg('assistant', '❌ Connection error. Is the API server running on port 8001?');
-            };
-
-            // ── Microphone via AudioWorklet ──────────────────────────────
+            // Mic Capture
             const stream = await navigator.mediaDevices.getUserMedia({ audio: { sampleRate: 16000, channelCount: 1 } });
             const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
             await audioCtx.audioWorklet.addModule('/pcm-recorder-processor.js');
@@ -188,32 +181,26 @@ const App = () => {
             const worklet = new AudioWorkletNode(audioCtx, 'pcm-recorder-processor');
 
             worklet.port.onmessage = (e) => {
-                if (ws.current?.readyState !== WebSocket.OPEN) return;
-                const f32 = e.data;
-                const i16 = new Int16Array(f32.length);
-                for (let i = 0; i < f32.length; i++) i16[i] = f32[i] * 0x7fff;
-                ws.current.send(i16.buffer);
+                if (ws.current?.readyState === WebSocket.OPEN) {
+                    const f32 = e.data;
+                    const i16 = new Int16Array(f32.length);
+                    for (let i = 0; i < f32.length; i++) i16[i] = f32[i] * 0x7fff;
+                    ws.current.send(i16.buffer);
+                }
             };
             micNode.connect(worklet);
 
             micCleanup.current = () => {
                 stream.getTracks().forEach(t => t.stop());
-                worklet.disconnect();
-                micNode.disconnect();
+                worklet.disconnect(); micNode.disconnect();
                 if (audioCtx.state !== 'closed') audioCtx.close();
             };
-
         } catch (err) {
-            console.error('Live session error:', err);
-            alert('Could not start Live Session. Ensure mic permissions are granted and API server is running on port 8001.');
+            alert('Gagal memulai sesi. Pastikan mic diizinkan.');
         }
     };
 
-    // ── Helpers ─────────────────────────────────────────────────────────────
-    const addMsg = (role, text, toolData = null) => {
-        setMessages(prev => [...prev, { role, text, tool: toolData, id: Date.now() + Math.random() }]);
-    };
-
+    // ─── Other UI Handlers ─────────────────────────────────────────────────
     const handleImageChange = (e) => {
         const file = e.target.files[0];
         if (file) { setImage(file); setPreview(URL.createObjectURL(file)); }
@@ -227,34 +214,29 @@ const App = () => {
     const handleSendText = () => {
         if (!input && !image) return;
         addMsg('user', input, null);
-
         if (ws.current?.readyState === WebSocket.OPEN) {
             if (input) ws.current.send(JSON.stringify({ text: input }));
             if (image) {
                 const reader = new FileReader();
                 reader.onloadend = () => {
                     const b64 = reader.result.split(',')[1];
-                    ws.current.send(JSON.stringify({ realtime_video: b64 }));
+                    ws.current.send(JSON.stringify({ type: 'image', data: b64, mimeType: 'image/jpeg' }));
                 };
                 reader.readAsDataURL(image);
             }
         } else {
-            addMsg('assistant', "⚠️ Klik 'Start Live Session' terlebih dahulu untuk menghubungkan ke CookLens.");
+            addMsg('assistant', "⚠️ Hubungkan Live Session terlebih dahulu.");
         }
-
         setInput(''); clearImage();
     };
 
-    // Cleanup on unmount
-    useEffect(() => {
-        return () => {
-            if (micCleanup.current) micCleanup.current();
-            if (ws.current) ws.current.close();
-            if (cameraStream.current) cameraStream.current.getTracks().forEach(t => t.stop());
-        };
+    useEffect(() => () => {
+        if (micCleanup.current) micCleanup.current();
+        if (ws.current) ws.current.close();
+        if (cameraStream.current) cameraStream.current.getTracks().forEach(t => t.stop());
     }, []);
 
-    // ── Render ───────────────────────────────────────────────────────────────
+    // ─── Render ────────────────────────────────────────────────────────────
     return (
         <div className="app-container">
             <header className="premium-header">
@@ -263,11 +245,7 @@ const App = () => {
                     <span>CookLens Live</span>
                 </div>
                 <nav className="header-nav">
-                    <button
-                        onClick={toggleCamera}
-                        className={`icon-btn header-cam-btn ${isCameraOn ? 'cam-active' : ''}`}
-                        title={isCameraOn ? 'Turn off camera' : 'Scan fridge with camera'}
-                    >
+                    <button onClick={toggleCamera} className={`header-cam-btn ${isCameraOn ? 'cam-active' : ''}`}>
                         {isCameraOn ? <CameraOff size={20} /> : <Camera size={20} />}
                         <span className="btn-label">{isCameraOn ? 'Camera Off' : 'Scan Kulkas'}</span>
                     </button>
@@ -278,73 +256,49 @@ const App = () => {
                 </nav>
             </header>
 
-            {/* Camera Preview Overlay */}
             {isCameraOn && (
-                <motion.div
-                    className="camera-overlay"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                >
+                <motion.div className="camera-overlay" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
                     <div className="camera-header">
                         <span className="camera-label">
                             <span className={`cam-dot ${isLive && isAutoScan ? 'scanning' : ''}`}></span>
-                            {isAutoScan ? 'Auto-Scan Active (1 FPS)' : 'Manual Mode'}
+                            {isAutoScan ? 'Auto-Scan Mode' : 'Manual Scan Mode'}
                         </span>
                         <div className="cam-header-actions">
-                            <button
-                                className={`auto-scan-toggle ${isAutoScan ? 'active' : ''}`}
-                                onClick={() => setIsAutoScan(!isAutoScan)}
-                                title={isAutoScan ? 'Matikan Auto-Scan' : 'Aktifkan Auto-Scan (Immersive)'}
-                            >
+                            <button className={`auto-scan-toggle ${isAutoScan ? 'active' : ''}`} onClick={() => setIsAutoScan(!isAutoScan)}>
                                 {isAutoScan ? <Eye size={14} /> : <EyeOff size={14} />}
                                 <span>{isAutoScan ? 'Auto' : 'Manual'}</span>
                             </button>
                             <button className="close-btn" onClick={stopCamera}><X size={14} /></button>
                         </div>
                     </div>
-                    <video ref={videoRef} className="camera-feed" muted playsInline autoPlay />
+                    <div className="camera-viewport">
+                        {isCameraLoading && <div className="cam-loading">Membuka Kamera...</div>}
+                        <video ref={videoRef} className="camera-feed" muted playsInline autoPlay style={{ transform: 'scaleX(-1)' }} />
+                    </div>
                     {lastSnapshot && (
                         <div className="snapshot-preview">
-                            <img src={lastSnapshot} alt="Last capture" />
-                            <span>{isAutoScan ? 'Streaming...' : 'Terakhir dikirim'}</span>
+                            <img src={lastSnapshot} alt="Snapshot" />
+                            <span>{isAutoScan ? 'Streaming Real-time context...' : 'Foto terakhir terkirim'}</span>
                         </div>
                     )}
                     <div className="scan-actions">
-                        <button
-                            onClick={() => captureAndSendFrame(false)}
-                            className={`capture-btn ${isLive ? 'ready' : ''}`}
-                            disabled={isAutoScan}
-                        >
-                            <ScanLine size={16} />
-                            {isAutoScan ? 'Auto-Scan Berjalan' : 'Kirim ke CookLens'}
+                        <button onClick={() => captureAndSendFrame(false)} className={`capture-btn ${isLive ? 'ready' : ''}`} disabled={isAutoScan}>
+                            <ScanLine size={16} /> {isAutoScan ? 'Auto-Scan Berjalan' : 'Kirim ke CookLens'}
                         </button>
                     </div>
                 </motion.div>
             )}
-            {/* Hidden canvas for frame capture */}
+
             <canvas ref={canvasRef} style={{ display: 'none' }} />
 
             <main className="chat-interface">
                 <div className="messages-container">
                     <AnimatePresence>
-                        {messages.map((m) => (
-                            <motion.div
-                                key={m.id}
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                className={`message-wrapper ${m.role === 'user' ? 'user' : 'assistant'}`}
-                            >
+                        {messages.map(m => (
+                            <motion.div key={m.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className={`message-wrapper ${m.role === 'user' ? 'user' : 'assistant'}`}>
                                 <div className="message-card">
-                                    {m.image && <img src={m.image} alt="Upload" className="message-image" />}
                                     {m.text && <div className="message-content">{m.text}</div>}
-                                    {m.tool && (
-                                        <div className="tool-logs">
-                                            <div className="tool-badge">
-                                                <Package size={14} /> {m.tool.name} executed
-                                            </div>
-                                        </div>
-                                    )}
+                                    {m.tool && <div className="tool-logs"><div className="tool-badge"><Package size={14} /> {m.tool.name} executed</div></div>}
                                 </div>
                             </motion.div>
                         ))}
@@ -354,27 +308,12 @@ const App = () => {
 
                 <div className="input-area">
                     <div className="input-glass">
-                        {preview && (
-                            <div className="preview-container">
-                                <img src={preview} alt="Preview" />
-                                <button onClick={clearImage} className="close-btn"><X size={16} /></button>
-                            </div>
-                        )}
+                        {preview && <div className="preview-container"><img src={preview} alt="P" /><button onClick={clearImage} className="close-btn"><X size={16} /></button></div>}
                         <div className="controls">
-                            <button className="icon-btn" onClick={() => fileInputRef.current.click()} title="Upload photo">
-                                <Camera size={24} />
-                            </button>
+                            <button className="icon-btn" onClick={() => fileInputRef.current.click()}><Camera size={24} /></button>
                             <input type="file" hidden ref={fileInputRef} onChange={handleImageChange} accept="image/*" />
-                            <input
-                                value={input}
-                                onChange={(e) => setInput(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && handleSendText()}
-                                placeholder={isLive ? "Ketik pesan atau langsung bicara..." : "Mulai Live Session lalu bicara atau ketik..."}
-                                className="main-input"
-                            />
-                            <button className={`send-btn ${input || image ? 'active' : ''}`} onClick={handleSendText}>
-                                <Send size={20} />
-                            </button>
+                            <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendText()} placeholder={isLive ? "Bicara atau ketik pesan..." : "Mulai Live Session..."} className="main-input" />
+                            <button className={`send-btn ${input || image ? 'active' : ''}`} onClick={handleSendText}><Send size={20} /></button>
                         </div>
                     </div>
                 </div>
