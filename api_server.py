@@ -5,6 +5,7 @@ import json
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 
 # ADK and Gemini Live Imports
 from google.adk.runners import Runner
@@ -15,6 +16,7 @@ from google.genai import types
 
 # Local Imports
 from agent import chef_agent
+from shared_context import current_user_id
 
 # ──────────────────────────────────────────────────────────────────────────────
 # MONKEY-PATCH: Fix ADK Type Mismatch for response_modalities
@@ -73,8 +75,19 @@ runner = Runner(
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
     
-    user_id = "web_user"
-    session_id = "web_session"
+    uid = websocket.query_params.get("uid", "web_user")
+    current_user_id.set(uid)
+    
+    user_id = uid
+    session_id = f"session_{uid}"
+    
+    # Ensure session exists (Lazy creation)
+    await session_service.create_session(
+        app_name="cooklens", 
+        user_id=user_id, 
+        session_id=session_id
+    )
+    
     live_queue = LiveRequestQueue()
     
     run_config = RunConfig(

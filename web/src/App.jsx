@@ -1,9 +1,11 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-    Camera, CameraOff, Send, ChefHat, Package,
+    LogIn, LogOut, User as UserIcon, Camera, CameraOff, Send, ChefHat, Package,
     Phone, PhoneOff, X, ScanLine, Eye, EyeOff
 } from 'lucide-react';
+import { auth, signInWithGoogle, logout } from './firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 import './App.css';
 
 // Constants for Vision
@@ -24,6 +26,7 @@ const App = () => {
     const [input, setInput] = useState('');
     const [image, setImage] = useState(null);
     const [preview, setPreview] = useState(null);
+    const [user, setUser] = useState(null); // Firebase User state
 
     // ─── Refs ──────────────────────────────────────────────────────────────
     const ws = useRef(null);
@@ -43,6 +46,35 @@ const App = () => {
     const addMsg = useCallback((role, text, toolData = null) => {
         setMessages(prev => [...prev, { role, text, tool: toolData, id: Date.now() + Math.random() }]);
     }, []);
+
+    // Monitor Auth State
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+            setUser(currentUser);
+            if (currentUser) {
+                console.log('[auth] User logged in:', currentUser.email);
+            }
+        });
+        return () => unsubscribe();
+    }, []);
+
+    const handleLogin = async () => {
+        try {
+            await signInWithGoogle();
+        } catch (err) {
+            console.error('Login error:', err);
+            alert('Failed to sign in. Please try again.');
+        }
+    };
+
+    const handleLogout = async () => {
+        try {
+            await logout();
+            if (isLive) toggleLiveSession(); // Close live session on logout
+        } catch (err) {
+            console.error('Logout error:', err);
+        }
+    };
 
     const playAudioChunk = useCallback((base64Audio) => {
         try {
@@ -158,7 +190,8 @@ const App = () => {
         }
 
         try {
-            ws.current = new WebSocket('ws://localhost:8001/ws');
+            const uid = user ? user.uid : 'guest';
+            ws.current = new WebSocket(`ws://localhost:8001/ws?uid=${uid}`);
             ws.current.onopen = () => {
                 setIsLive(true);
                 addMsg('assistant', '🔴 Connected! Feel free to talk or send ingredient photos!');
@@ -260,6 +293,21 @@ const App = () => {
                     <span>CookLens Live</span>
                 </div>
                 <nav className="header-nav">
+                    {user ? (
+                        <div className="user-profile">
+                            {user.photoURL ? (
+                                <img src={user.photoURL} alt="Profile" className="user-avatar" />
+                            ) : (
+                                <div className="user-avatar"><UserIcon size={16} /></div>
+                            )}
+                            <button onClick={handleLogout} className="icon-btn-micro" title="Logout"><LogOut size={16} /></button>
+                        </div>
+                    ) : (
+                        <button onClick={handleLogin} className="login-btn">
+                            <LogIn size={18} />
+                            <span>Sign In</span>
+                        </button>
+                    )}
                     <button onClick={toggleCamera} className={`header-cam-btn ${isCameraOn ? 'cam-active' : ''}`}>
                         {isCameraOn ? <CameraOff size={20} /> : <Camera size={20} />}
                         <span className="btn-label">{isCameraOn ? 'Camera Off' : 'Scan Pantry'}</span>
