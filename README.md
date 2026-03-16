@@ -1,55 +1,50 @@
 # 🍳 CookLens: Your AI Sous-Chef
 
-CookLens is an immersive, multimodal cooking assistant built for the **Gemini Live Agent Challenge**. It leverages the power of **Gemini 2.5 Flash** and the **Google Agent Development Kit (ADK)** to provide a hands-free, real-time culinary experience.
+CookLens is an immersive, real-time multimodal cooking assistant built for the **Gemini Live Agent Challenge**. It leverages the **Gemini 2.x Flash** model and the **Google Agent Development Kit (ADK)** to provide a professional, hands-free culinary experience.
+
+## 🌟 Why CookLens?
+
+CookLens isn't just a chatbot; it's a **Live Agent** that can "see" your kitchen and "hear" your questions simultaneously. Using **Bi-directional (BiDi) Streaming**, it maintains a continuous multimodal loop between your browser and Gemini, allowing for sub-second responses and natural interruptions.
 
 ## ✨ Features
 
-- **👀 Multimodal Vision**: Show CookLens your ingredients, and it will instantly identify them.
-- **📦 Smart Pantry**: Keep track of what you have in stock with persistent pantry management.
-- **🥘 Intelligent Recipe Suggestions**: Personalized meal ideas based on your available ingredients.
-- **🎙️ Live Voice Guidance**: Step-by-step cooking instructions with real-time interaction (Powered by Gemini Live API).
-- **☁️ Cloud Native**: Fully containerized and ready for Google Cloud deployment.
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- Python 3.10+
-- [Google AI Studio API Key](https://aistudio.google.com/)
-
-### Running the Web App
-
-CookLens comes with a premium, real-time web interface.
-
-1. Start the backend:
-   ```bash
-   python api_server.py
-   ```
-
-2. Start the frontend:
-   ```bash
-   cd web
-   npm run dev
-   ```
-   Visit `http://localhost:3000`.
-
-### Running the Live Demo
+- **👀 Multimodal Vision**: Show CookLens your ingredients; it identifies them and tracks them in real-time.
+- **🎙️ Natural Live Guidance**: Step-by-step cooking instructions with low-latency voice interaction.
+- **📦 Personalized Pantry**: Persistent storage powered by **Google Cloud Firestore**, synced with **Firebase Auth**.
+- **📍 AR HUD Interface**: A premium "Vision Log" panel that shows you exactly what the AI is seeing at any moment.
+- **☁️ Google Cloud Native**: Designed for deployment on **Cloud Run** and persistence on **Firestore**.
 
 ## 🏗️ Architecture
 
-- **Agent**: Powered by `gemini-2.5-flash-native-audio-latest`.
-- **Tools**: 
-    - `detect_ingredients`: Multimodal vision analysis.
-    - `pantry_tool`: Persistent storage for available items.
-    - `timer_tool`: Real-time task management.
-    - `recipe_tool`: Detailed instruction retrieval.
+CookLens follows the **ADK BiDi Streaming** pattern:
+- **Upstream Loop**: Streams PCM 16kHz audio and JPEG frames directly to the `LiveRequestQueue`.
+- **Downstream Loop**: Streams native audio and tool metadata back to the user interface.
+- **Shared Memory**: Uses Firebase UIDs to provide a personalized pantry for every user.
 
-## 📂 Project Structure
+Detailed technical breakdown: [ARCHITECTURE.md](./ARCHITECTURE.md)
 
-- `agent.py`: Agent definition and system instructions.
-- `main.py`: ADK App entry point.
-- `tools/`: Specialized tools (Vision, Pantry, Recipes).
-- `Dockerfile`: Production deployment configuration.
+## 🚀 Quick Start
+
+### 1. Configure Environment
+Create a `.env` file (see `.env.sample`) with your keys:
+- `GOOGLE_API_KEY`: Your Gemini/Vertex AI key.
+- `VITE_FIREBASE_...`: Your Firebase web project credentials.
+
+### 2. Start the Backend (FastAPI)
+```bash
+# Install dependencies
+pip install -r requirements.txt
+# Launch the ADK Gateway
+python api_server.py
+```
+
+### 3. Start the Frontend (Vite)
+```bash
+cd web
+npm install
+npm run dev
+```
+Open `http://localhost:3000` and start cooking!
 
 ---
-Built with ❤️ for the Gemini Live Agent Challenge.
+Built with ❤️ for the [Gemini Live Agent Challenge](https://gemini-live-agent.devpost.com/).
