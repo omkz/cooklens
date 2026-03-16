@@ -1,41 +1,58 @@
 # CookLens Architecture Overview
 
-This diagram illustrates how CookLens orchestrates real-time vision, audio, and tools to provide a premium cooking experience.
+This document illustrates how CookLens orchestrates real-time vision, audio, and tools to provide a premium cooking experience.
 
-```mermaid
-graph TD
-    subgraph Client [Web Client - React]
-        V[Video Capture]
-        A[Audio Capture]
-        UI[User Interface]
-        FA[Firebase Auth]
-    end
+## 🖼️ System Diagram
 
-    subgraph Backend [FastAPI Server - Cloud Run]
-        WS[WebSocket Gateway]
-        ADK[Google ADK Engine]
-        CH[Chef Agent Logic]
-    end
+![CookLens Architecture](./docs/images/architecture.png)
 
-    subgraph Google_Cloud [Google Cloud Services]
-        FS[(Cloud Firestore)]
-        LLM[Gemini 2.x Flash Live]
-    end
+## 🏗️ Technical Workflow
 
-    %% Data Flows
-    V -->|Image Frames| WS
-    A -->|PCM Audio| WS
-    FA -->|UID| WS
-    
-    WS <--> ADK
-    ADK <--> CH
-    
-    CH <-->|Multimodal Stream| LLM
-    CH <-->|Pantry Sync| FS
-    
-    LLM -->|Audio Response| WS
-    LLM -->|Tool Calls| ADK
-    ADK -->|JSON Sightings| WS
+```text
+                +----------------+
+                |     User       |
+                |(Foto/Video/Voice)|
+                +-------+--------+
+                        |
+                        v
+                +----------------+
+                |  Input Handler |
+                |(detect interupsi|
+                | & forward input)|
+                +-------+--------+
+                        |
+                        v
+          +---------------------------+
+          |       Live Agent          |
+          |(Gemini Live API / logic) |
+          | - Menerima input          |
+          | - Bisa dibatalkan/interupsi|
+          +------+------------------+
+                 |
+        +--------+---------+
+        |                  |
+        v                  v
++---------------+    +----------------+
+| Vision / OCR  |    | Recipe Engine  |
+| (bahan food)  |    | (match bahan → |
+| Google Vision |    |  resep & tips) |
++---------------+    +----------------+
+        |                  |
+        +--------+---------+
+                 |
+                 v
+          +----------------+
+          |   Output Agent |
+          | (Text / Voice  |
+          |  / Video)      |
+          +-------+--------+
+                  |
+                  v
+                +----------------+
+                |     User       |
+                |(Lihat / Dengar |
+                | resep & tips)  |
+                +----------------+
 ```
 
 ### Component Breakdown
