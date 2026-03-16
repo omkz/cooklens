@@ -19,6 +19,7 @@ const App = () => {
     const [isAutoScan, setIsAutoScan] = useState(false);
     const [isCameraLoading, setIsCameraLoading] = useState(false);
     const [isCameraOn, setIsCameraOn] = useState(false);
+    const [sightings, setSightings] = useState([]); // List of detected objects via vision
     const [lastSnapshot, setLastSnapshot] = useState(null);
     const [input, setInput] = useState('');
     const [image, setImage] = useState(null);
@@ -166,7 +167,21 @@ const App = () => {
                 const data = JSON.parse(event.data);
                 if (data.text) addMsg('assistant', data.text);
                 if (data.tools?.length) {
-                    data.tools.forEach(t => addMsg('tool', `🔧 Tool: **${t.name}**`, t));
+                    data.tools.forEach(t => {
+                        addMsg('tool', `🔧 Tool: **${t.name}**`, t);
+                        // Intercept vision sightings (Robust check)
+                        if (t.name === 'report_sightings') {
+                            console.log('[vision] sighting received:', t.args);
+                            const newElements = t.args?.elements
+                                ? (Array.isArray(t.args.elements) ? t.args.elements : [String(t.args.elements)])
+                                : [];
+
+                            setSightings(prev => {
+                                const combined = [...new Set([...newElements, ...prev])];
+                                return combined.slice(0, 8);
+                            });
+                        }
+                    });
                 }
                 if (data.audio) playAudioChunk(data.audio);
             };
@@ -256,34 +271,56 @@ const App = () => {
                 </nav>
             </header>
 
+            {/* Camera Preview Overlay & Vision HUD */}
             {isCameraOn && (
                 <motion.div className="camera-overlay" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
                     <div className="camera-header">
                         <span className="camera-label">
                             <span className={`cam-dot ${isLive && isAutoScan ? 'scanning' : ''}`}></span>
-                            {isAutoScan ? 'Auto-Scan Mode' : 'Manual Scan Mode'}
+                            {isAutoScan ? 'Auto-Scan Active' : 'Manual Mode'}
                         </span>
                         <div className="cam-header-actions">
+                            <button className="icon-btn-micro" onClick={() => { stopCamera(); startCamera(); }} title="Refresh Camera"><ScanLine size={12} /></button>
                             <button className={`auto-scan-toggle ${isAutoScan ? 'active' : ''}`} onClick={() => setIsAutoScan(!isAutoScan)}>
                                 {isAutoScan ? <Eye size={14} /> : <EyeOff size={14} />}
-                                <span>{isAutoScan ? 'Auto' : 'Manual'}</span>
+                                <span>{isAutoScan ? 'HUD ON' : 'HUD OFF'}</span>
                             </button>
                             <button className="close-btn" onClick={stopCamera}><X size={14} /></button>
                         </div>
                     </div>
+
                     <div className="camera-viewport">
                         {isCameraLoading && <div className="cam-loading">Membuka Kamera...</div>}
                         <video ref={videoRef} className="camera-feed" muted playsInline autoPlay style={{ transform: 'scaleX(-1)' }} />
+
+                        {/* Real-time Sightings HUD inside viewport */}
+                        {sightings.length > 0 && (
+                            <div className="hud-sightings">
+                                {sightings.map((item, idx) => (
+                                    <motion.div
+                                        key={idx}
+                                        className="hud-tag"
+                                        initial={{ x: 20, opacity: 0 }}
+                                        animate={{ x: 0, opacity: 1 }}
+                                    >
+                                        <div className="hud-dot" /> {item}
+                                    </motion.div>
+                                ))}
+                            </div>
+                        )}
                     </div>
+
                     {lastSnapshot && (
                         <div className="snapshot-preview">
                             <img src={lastSnapshot} alt="Snapshot" />
-                            <span>{isAutoScan ? 'Streaming Real-time context...' : 'Foto terakhir terkirim'}</span>
+                            <span>Vision Buffer</span>
                         </div>
                     )}
+
                     <div className="scan-actions">
                         <button onClick={() => captureAndSendFrame(false)} className={`capture-btn ${isLive ? 'ready' : ''}`} disabled={isAutoScan}>
-                            <ScanLine size={16} /> {isAutoScan ? 'Auto-Scan Berjalan' : 'Kirim ke CookLens'}
+                            <ScanLine size={16} />
+                            {isAutoScan ? 'AI Berpikir...' : 'Kirim Foto'}
                         </button>
                     </div>
                 </motion.div>

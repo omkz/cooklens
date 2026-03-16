@@ -411,6 +411,73 @@
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
+/* Vision Log Panel (Optimisasi #2) */
+.vision-log-panel {
+  position: fixed;
+  left: 20px;
+  top: 100px;
+  width: 220px;
+  background: rgba(30, 30, 40, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 16px;
+  padding: 1rem;
+  z-index: 100;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.vision-log-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.vision-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.vision-tag {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  color: #fff;
+  padding: 0.2rem 0.6rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  transition: all 0.3s;
+}
+
+.vision-tag:hover {
+  background: var(--primary);
+  transform: translateY(-2px);
+}
+
+.clear-vision-btn {
+  margin-top: 1rem;
+  width: 100%;
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #666;
+  font-size: 0.7rem;
+  padding: 0.3rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.clear-vision-btn:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
 .camera-header {
   display: flex;
   justify-content: space-between;
@@ -468,10 +535,80 @@
   background: #888;
 }
 
-.cam-dot.scanning {
+/* AR HUD Styles (Optimisasi #2 Integrated) */
+.hud-sightings {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.hud-tag {
+  background: rgba(16, 185, 129, 0.2);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #fff;
+  padding: 0.3rem 0.8rem;
+  border-radius: 4px 12px 12px 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  border-left: 3px solid var(--primary);
+}
+
+.hud-dot {
+  width: 6px;
+  height: 6px;
   background: var(--primary);
-  box-shadow: 0 0 8px var(--primary-glow);
-  animation: pulse-animation 1.5s infinite;
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--primary);
+  animation: hud-pulse 1.5s infinite;
+}
+
+@keyframes hud-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.5);
+    opacity: 0.5;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.icon-btn-micro {
+  background: none;
+  border: none;
+  color: #666;
+  cursor: pointer;
+  padding: 0.2rem;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.icon-btn-micro:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.cam-dot.scanning {
+  background: #ff4444;
+  box-shadow: 0 0 10px #ff4444;
+  animation: pulse 1s infinite alternate;
 }
 
 .camera-viewport {

@@ -88,7 +88,7 @@ async def websocket_endpoint(websocket: WebSocket):
     async def upstream_task() -> None:
         """Handle incoming data from the Web client (Microphone & Camera)"""
         try:
-            while True:
+            while websocket.client_state.name != "DISCONNECTED":
                 message = await websocket.receive()
                 
                 # 1. Binary Audio (Raw PCM 16kHz)
@@ -112,8 +112,7 @@ async def websocket_endpoint(websocket: WebSocket):
                         
                         image_blob = types.Blob(mime_type=mime_type, data=image_bytes)
                         live_queue.send_realtime(blob=image_blob)
-                        
-        except WebSocketDisconnect:
+        except (WebSocketDisconnect, RuntimeError):
             pass
         except Exception as e:
             print(f"[Error] Upstream: {e}")
@@ -153,9 +152,19 @@ async def websocket_endpoint(websocket: WebSocket):
             print(f"[Error] Downstream: {e}")
 
     try:
-        await asyncio.gather(upstream_task(), downstream_task())
+        # Run both tasks. Wait for any to finish then cancel the other.
+        done, pending = await asyncio.wait(
+            [asyncio.create_task(upstream_task()), asyncio.create_task(downstream_task())],
+            return_when=asyncio.FIRST_COMPLETED
+        )
+        for p in pending:
+            p.cancel()
+    except Exception as e:
+        print(f"[Error] WebSocket Gather: {e}")
     finally:
         live_queue.close()
+        if websocket.client_state.name != "DISCONNECTED":
+            await websocket.close()
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8001)
