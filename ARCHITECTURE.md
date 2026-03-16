@@ -1,68 +1,65 @@
-# CookLens Architecture Overview
+# CookLens System Architecture
 
-CookLens is built using the **Google Agent Development Kit (ADK)** and **Gemini 2.x Flash** to create a state-of-the-art real-time multimodal culinary assistant.
+CookLens is engineered as a high-performance, real-time multimodal loop. It connects sensory input (vision/audio) with advanced reasoning to provide a seamless interactive experience.
 
-## 🏗️ Technical Workflow (BiDi Streaming)
+## 🏗️ Technical Pipeline (Real-Time BiDi)
 
-Our architecture is optimized for low-latency interactions on **Google Cloud**, following the official Bi-directional (BiDi) streaming patterns.
+The system is optimized for low-latency delivery, ensuring the AI assistant feels responsive and natural.
 
 ```text
                 +----------------+
                 |      User      |
-                |(Image/Vid/Voice)|
+                |(Primary Input) |
                 +-------+--------+
                         |
                         v
                 +----------------+
-                |  Input Handler |
-                |(Interruption   |
-                |  & Forwarding) |
+                | Interaction Hub|
+                |(Stream Manager |
+                | & Interruption)|
                 +-------+--------+
                         |
                         v
           +---------------------------+
-          |     Live Agent Core       |
-          |  (Gemini 2.x Flash Live)  |
-          | - Multimodal Processing   |
-          | - Google ADK Orchestrator |
+          |      Intelligence Core    |
+          |(Multimodal Reasoning Engine)|
+          | - Context Management      |
+          | - Real-time Inference     |
           +------+------------------+
                  |
         +--------+---------+
         |                  |
         v                  v
 +---------------+    +----------------+
-|  Vision Engine |    |  Recipe Logic  |
-| (Gemini-native)|    | (Match Pantry  |
-|  Ingredient ID |    |  to Recipes )  |
+| Vision Service |    | Contextual Logic|
+| (Entity Recognition| (Database Sync  |
+|  & Analysis)   |  & Recipes)     |
 +---------------+    +----------------+
         |                  |
         +--------+---------+
                  |
                  v
           +----------------+
-          |   Output Agent |
-          | (Native Audio  |
-          |  & HUD Frames) |
+          |  Output System |
+          | (Synchronized  |
+          |  Media Render) |
           +-------+--------+
                   |
                   v
                 +----------------+
                 |      User      |
-                |(Hands-free     |
-                | Cooking Guide) |
-                +----------------+
+                |(Guidance &     |
+                | Visual Feedback)|
+                +-------+--------+
 ```
 
-## 🧩 Google Technology Stack
+## 🧩 Technology Stack & Rationale
 
-This project is built 100% on the Google ecosystem to ensure seamless integration and performance:
-
-1.  **AI Models**: Uses **Gemini 2.x Flash** via the **Multimodal Live API** for concurrent audio and vision processing.
-2.  **Orchestration**: Built with the **Google Agent Development Kit (ADK)** to manage tool execution and session state.
-3.  **Database**: **Google Cloud Firestore** provides persistent, high-performance storage for user pantry data.
-4.  **Hosting**: Containerized with **Docker** and deployed on **Google Cloud Run** for serverless scalability.
-5.  **Authentication**: **Firebase Auth (Google Sign-In)** provides secure, personalized user sessions.
-6.  **Development**: Utilizes **Google Vertex AI** / **AI Studio** environment for model optimization.
+-   **High-Performance Audio/Vision**: Built on **Gemini 2.x Flash** via a unified Bi-directional Stream. This avoids the latency of multiple API calls and the overhead of separate audio/image processing.
+-   **Stateless Backend**: The **FastAPI** gateway is designed to be stateless, allowing it to scale horizontally on **Google Cloud Run**.
+-   **Persistent Data Tier**: Uses **Google Cloud Firestore**. This NoSQL document store allows for rapid, real-time updates to user pantry data with global availability.
+-   **Security & Identity**: **Firebase Auth (Google Login)** ensures that every user's kitchen context is private and secure.
+-   **Optimized Delivery**: A multi-stage **Docker** build compiles the React frontend into static assets, served directly by the backend to minimize network hops and simplify deployment.
 
 ---
-![CookLens Architecture Diagram](./docs/images/architecture.png)
+*Architecture optimized for real-time responsiveness and production reliability.*

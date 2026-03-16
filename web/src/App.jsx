@@ -191,7 +191,9 @@ const App = () => {
 
         try {
             const uid = user ? user.uid : 'guest';
-            ws.current = new WebSocket(`ws://localhost:8001/ws?uid=${uid}`);
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const host = window.location.hostname === 'localhost' ? 'localhost:8001' : window.location.host;
+            ws.current = new WebSocket(`${protocol}//${host}/ws?uid=${uid}`);
             ws.current.onopen = () => {
                 setIsLive(true);
                 addMsg('assistant', '🔴 Connected! Feel free to talk or send ingredient photos!');

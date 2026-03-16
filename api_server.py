@@ -3,7 +3,10 @@ import asyncio
 import base64
 import json
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
+import os
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 
@@ -63,6 +66,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Serve Frontend Static Files (from 'web/dist')
+if os.path.exists("web/dist"):
+    app.mount("/assets", StaticFiles(directory="web/dist/assets"), name="assets")
+
+    @app.get("/{full_path:path}")
+    async def serve_spa(full_path: str):
+        # Serve the index.html for any route not caught by API or static files
+        return FileResponse("web/dist/index.html")
 
 runner = Runner(
     app_name="cooklens",
@@ -180,4 +192,5 @@ async def websocket_endpoint(websocket: WebSocket):
             await websocket.close()
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8001)
+    port = int(os.environ.get("PORT", 8001))
+    uvicorn.run(app, host="0.0.0.0", port=port)

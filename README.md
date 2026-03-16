@@ -1,50 +1,43 @@
-# 🍳 CookLens: Your AI Sous-Chef
+# 🍳 CookLens: Your Intelligent Multimodal Sous-Chef
 
-CookLens is an immersive, real-time multimodal cooking assistant built for the **Gemini Live Agent Challenge**. It leverages the **Gemini 2.x Flash** model and the **Google Agent Development Kit (ADK)** to provide a professional, hands-free culinary experience.
+CookLens is an immersive, real-time culinary assistant that transforms your kitchen experience. Built with a voice-first, hands-free philosophy, it allows you to focus on cooking while it handles the logistics, recipe timing, and ingredient tracking.
 
-## 🌟 Why CookLens?
+## 🌟 The Experience
 
-CookLens isn't just a chatbot; it's a **Live Agent** that can "see" your kitchen and "hear" your questions simultaneously. Using **Bi-directional (BiDi) Streaming**, it maintains a continuous multimodal loop between your browser and Gemini, allowing for sub-second responses and natural interruptions.
+CookLens isn't just a recipe database; it's a **Real-time AI Companion** that can "see" your kitchen and "hear" your questions simultaneously. Whether you're covered in flour or handling a hot pan, CookLens is there to guide you without you ever needing to touch a screen.
 
-## ✨ Features
+## ✨ Core Features
 
-- **👀 Multimodal Vision**: Show CookLens your ingredients; it identifies them and tracks them in real-time.
-- **🎙️ Natural Live Guidance**: Step-by-step cooking instructions with low-latency voice interaction.
-- **📦 Personalized Pantry**: Persistent storage powered by **Google Cloud Firestore**, synced with **Firebase Auth**.
-- **📍 AR HUD Interface**: A premium "Vision Log" panel that shows you exactly what the AI is seeing at any moment.
-- **☁️ Google Cloud Native**: Designed for deployment on **Cloud Run** and persistence on **Firestore**.
+- **👀 Live Vision**: Identify ingredients on your counter instantly. CookLens recognizes what you have and suggests what you can make.
+- **🎙️ Natural Voice Interaction**: Low-latency, bi-directional audio allows for fluid conversations. You can interrupt, ask for clarifications, or skip steps naturally.
+- **📦 Smart Pantry Sync**: Integrated with **Google Cloud Firestore**, your ingredient list is always up-to-date and accessible across devices.
+- **📍 Augmented Reality HUD**: A visual "Vision Log" that confirms what the AI sees, giving you confidence in its suggestions.
+- **☁️ Production Ready**: Built with a scalable micro-architecture, containerized for high availability on **Google Cloud**.
 
-## 🏗️ Architecture
+## 🏗️ Technical Foundation
 
-CookLens follows the **ADK BiDi Streaming** pattern:
-- **Upstream Loop**: Streams PCM 16kHz audio and JPEG frames directly to the `LiveRequestQueue`.
-- **Downstream Loop**: Streams native audio and tool metadata back to the user interface.
-- **Shared Memory**: Uses Firebase UIDs to provide a personalized pantry for every user.
+CookLens leverages the latest in AI streaming technology:
+- **Bi-directional Multimodal Streaming**: A single persistence connection for simultaneous audio and vision.
+- **Contextual Memory**: Personalized sessions using **Firebase Authentication**.
+- **Scalable Hosting**: Fully containerized and optimized for **Cloud Run**.
 
 Detailed technical breakdown: [ARCHITECTURE.md](./ARCHITECTURE.md)
 
-## 🚀 Quick Start
+## 🚀 Getting Started
 
-### 1. Configure Environment
-Create a `.env` file (see `.env.sample`) with your keys:
-- `GOOGLE_API_KEY`: Your Gemini/Vertex AI key.
-- `VITE_FIREBASE_...`: Your Firebase web project credentials.
+### 1. Configuration
+Create a `.env` file based on `.env.sample`. This secures your local and cloud credentials for Gemini and Firestore.
 
-### 2. Start the Backend (FastAPI)
+### 2. Deployment & Local Run
+CookLens is built as a unified service. The FastAPI backend serves the optimized React frontend.
+
 ```bash
-# Install dependencies
-pip install -r requirements.txt
-# Launch the ADK Gateway
-python api_server.py
+# Build and run with Docker
+docker build -t cooklens .
+docker run -p 8080:8080 --env-file .env cooklens
 ```
 
-### 3. Start the Frontend (Vite)
-```bash
-cd web
-npm install
-npm run dev
-```
-Open `http://localhost:3000` and start cooking!
+Visit `http://localhost:8080` to experience the future of cooking.
 
 ---
-Built with ❤️ for the [Gemini Live Agent Challenge](https://gemini-live-agent.devpost.com/).
+*CookLens: Focus on the flavors, we'll handle the rest.*
