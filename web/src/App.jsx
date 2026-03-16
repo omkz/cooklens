@@ -13,7 +13,7 @@ const AUTO_SCAN_INTERVAL = 3000; // Send one frame every 3s to be balance perfor
 const App = () => {
     // ─── State ─────────────────────────────────────────────────────────────
     const [messages, setMessages] = useState([
-        { role: 'assistant', text: '👋 Halo! Saya CookLens. Aktifkan kamera untuk scan isi kulkas atau klik "Start Live Session" untuk mulai bicara!', id: 1 }
+        { role: 'assistant', text: "👋 Hi! I'm CookLens. Enable the camera to scan your ingredients or click 'Start Live Session' to start talking!", id: 1 }
     ]);
     const [isLive, setIsLive] = useState(false);
     const [isAutoScan, setIsAutoScan] = useState(false);
@@ -87,7 +87,7 @@ const App = () => {
             console.error('Camera error:', err);
             setIsCameraLoading(false);
             setIsCameraOn(false);
-            alert('Gagal mengakses kamera. Pastikan izin kamera sudah diberikan.');
+            alert('Failed to access camera. Please ensure camera permissions are granted.');
         }
     };
 
@@ -128,10 +128,10 @@ const App = () => {
                 mimeType: 'image/jpeg'
             }));
             if (!silent) {
-                addMsg('assistant', '📷 Foto terkirim ke CookLens untuk dianalisis...');
+                addMsg('assistant', '📷 Snapshot sent to CookLens for analysis...');
             }
         } else if (!silent) {
-            addMsg('assistant', "⚠️ Hubungkan Live Session terlebih dahulu.");
+            addMsg('assistant', "⚠️ Please connect the Live Session first.");
         }
     }, [addMsg]);
 
@@ -161,7 +161,7 @@ const App = () => {
             ws.current = new WebSocket('ws://localhost:8001/ws');
             ws.current.onopen = () => {
                 setIsLive(true);
-                addMsg('assistant', '🔴 Connected! Silakan bicara atau kirim foto bahan makanan!');
+                addMsg('assistant', '🔴 Connected! Feel free to talk or send ingredient photos!');
             };
             ws.current.onmessage = (event) => {
                 const data = JSON.parse(event.data);
@@ -186,7 +186,7 @@ const App = () => {
                 if (data.audio) playAudioChunk(data.audio);
             };
             ws.current.onclose = () => setIsLive(false);
-            ws.current.onerror = () => addMsg('assistant', '❌ Connection error. Pastikan API server berjalan.');
+            ws.current.onerror = () => addMsg('assistant', '❌ Connection error. Ensure the API server is running.');
 
             // Mic Capture
             const stream = await navigator.mediaDevices.getUserMedia({ audio: { sampleRate: 16000, channelCount: 1 } });
@@ -211,7 +211,7 @@ const App = () => {
                 if (audioCtx.state !== 'closed') audioCtx.close();
             };
         } catch (err) {
-            alert('Gagal memulai sesi. Pastikan mic diizinkan.');
+            alert('Failed to start session. Please ensure microphone access is granted.');
         }
     };
 
@@ -240,7 +240,7 @@ const App = () => {
                 reader.readAsDataURL(image);
             }
         } else {
-            addMsg('assistant', "⚠️ Hubungkan Live Session terlebih dahulu.");
+            addMsg('assistant', "⚠️ Please start the Live Session first.");
         }
         setInput(''); clearImage();
     };
@@ -262,7 +262,7 @@ const App = () => {
                 <nav className="header-nav">
                     <button onClick={toggleCamera} className={`header-cam-btn ${isCameraOn ? 'cam-active' : ''}`}>
                         {isCameraOn ? <CameraOff size={20} /> : <Camera size={20} />}
-                        <span className="btn-label">{isCameraOn ? 'Camera Off' : 'Scan Kulkas'}</span>
+                        <span className="btn-label">{isCameraOn ? 'Camera Off' : 'Scan Pantry'}</span>
                     </button>
                     <button onClick={toggleLiveSession} className={`live-btn ${isLive ? 'active' : ''}`}>
                         {isLive ? <Phone className="pulsing-icon" size={18} /> : <PhoneOff size={18} />}
@@ -290,7 +290,7 @@ const App = () => {
                     </div>
 
                     <div className="camera-viewport">
-                        {isCameraLoading && <div className="cam-loading">Membuka Kamera...</div>}
+                        {isCameraLoading && <div className="cam-loading">Initializing Camera...</div>}
                         <video ref={videoRef} className="camera-feed" muted playsInline autoPlay style={{ transform: 'scaleX(-1)' }} />
 
                         {/* Real-time Sightings HUD inside viewport */}
@@ -320,7 +320,7 @@ const App = () => {
                     <div className="scan-actions">
                         <button onClick={() => captureAndSendFrame(false)} className={`capture-btn ${isLive ? 'ready' : ''}`} disabled={isAutoScan}>
                             <ScanLine size={16} />
-                            {isAutoScan ? 'AI Berpikir...' : 'Kirim Foto'}
+                            {isAutoScan ? 'AI Processing...' : 'Send Snapshot'}
                         </button>
                     </div>
                 </motion.div>
@@ -349,7 +349,7 @@ const App = () => {
                         <div className="controls">
                             <button className="icon-btn" onClick={() => fileInputRef.current.click()}><Camera size={24} /></button>
                             <input type="file" hidden ref={fileInputRef} onChange={handleImageChange} accept="image/*" />
-                            <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendText()} placeholder={isLive ? "Bicara atau ketik pesan..." : "Mulai Live Session..."} className="main-input" />
+                            <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendText()} placeholder={isLive ? "Talk or type a message..." : "Start Live Session to interact..."} className="main-input" />
                             <button className={`send-btn ${input || image ? 'active' : ''}`} onClick={handleSendText}><Send size={20} /></button>
                         </div>
                     </div>

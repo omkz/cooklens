@@ -424,7 +424,7 @@
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
-/* Vision Log Panel (Optimisasi #2) */
+/* Vision Log Panel (Optimization #2) */
 .vision-log-panel {
   position: fixed;
   left: 20px;
@@ -548,7 +548,7 @@
   background: #888;
 }
 
-/* AR HUD Styles (Optimisasi #2 Integrated) */
+/* AR HUD Styles (Optimization #2 Integrated) */
 .hud-sightings {
   position: absolute;
   top: 15px;
