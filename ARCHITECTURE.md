@@ -1,79 +1,68 @@
-# CookLens: ADK BiDi Streaming Architecture
+# CookLens Architecture Overview
 
-This document provides a visual and technical guide to how CookLens implements **Real-time Multimodal Bi-directional Streaming** using the Google Agent Development Kit (ADK).
+CookLens is built using the **Google Agent Development Kit (ADK)** and **Gemini 2.x Flash** to create a state-of-the-art real-time multimodal culinary assistant.
 
-## 🏗️ Technical Architecture (BiDi Flow)
+## 🏗️ Technical Workflow (BiDi Streaming)
 
-Based on Google ADK best practices, CookLens uses a tiered streaming architecture to maintain sub-second latency for vision and voice.
+Our architecture is optimized for low-latency interactions on **Google Cloud**, following the official Bi-directional (BiDi) streaming patterns.
 
-```mermaid
-flowchart TD
-    %% Layer 1: Browser Client
-    subgraph Client ["<b>BROWSER CLIENT</b><br/>(React Interface)"]
-        PCM_IN["<b>PCM Recorder</b><br/>(16kHz Mic Input)"]
-        SCAN["<b>Vision Engine</b><br/>(JPEG Frame Capture)"]
-        PCM_OUT["<b>PCM Player</b><br/>(24kHz Audio Output)"]
-        HUD["<b>AR HUD</b><br/>(Vision Tag Overlay)"]
-    end
-
-    %% Layer 2: ADK Interaction Gateway
-    subgraph Gateway ["<b>INTERACTION GATEWAY</b><br/>(FastAPI / ADK Runner)"]
-        WS["<b>WebSocket Gateway</b><br/>(Full-Duplex)"]
-        
-        subgraph UP ["<b>UPSTREAM LOOP</b>"]
-            LRQ["LiveRequestQueue"]
-        end
-        
-        subgraph DOWN ["<b>DOWNSTREAM LOOP</b>"]
-            RESP["Response Streamer"]
-        end
-    end
-
-    %% Layer 3: Intelligence Core
-    subgraph Core ["<b>GOOGLE CLOUD CORE</b>"]
-        GEMINI["<b>Gemini Live API</b><br/>(Multimodal Reasoning)"]
-        DB[("<b>Firestore</b><br/>(Pantry Sync)")]
-    end
-
-    %% Bidirectional Flows
-    PCM_IN & SCAN ==>|Upstream Multimodal Stream| WS
-    WS -->|Forward| UP
-    UP -->|Push| GEMINI
-    
-    GEMINI <-->|Tool Calls| DB
-    
-    GEMINI ==>|Audio / Tools / Text| DOWN
-    DOWN -->|Binary Stream| WS
-    WS ==>|Downstream Response| PCM_OUT & HUD
-
-    %% Styling
-    classDef client fill:#f8fafc,stroke:#94a3b8,stroke-width:2px;
-    classDef gateway fill:#f0fdf4,stroke:#22c55e,stroke-width:2px;
-    classDef core fill:#eff6ff,stroke:#3b82f6,stroke-width:2px;
-    classDef loops fill:white,stroke:#10b981,stroke-dasharray: 5 5;
-
-    class Client client;
-    class Gateway gateway;
-    class Core core;
-    class UP,DOWN loops;
+```text
+                +----------------+
+                |      User      |
+                |(Image/Vid/Voice)|
+                +-------+--------+
+                        |
+                        v
+                +----------------+
+                |  Input Handler |
+                |(Interruption   |
+                |  & Forwarding) |
+                +-------+--------+
+                        |
+                        v
+          +---------------------------+
+          |     Live Agent Core       |
+          |  (Gemini 2.x Flash Live)  |
+          | - Multimodal Processing   |
+          | - Google ADK Orchestrator |
+          +------+------------------+
+                 |
+        +--------+---------+
+        |                  |
+        v                  v
++---------------+    +----------------+
+|  Vision Engine |    |  Recipe Logic  |
+| (Gemini-native)|    | (Match Pantry  |
+|  Ingredient ID |    |  to Recipes )  |
++---------------+    +----------------+
+        |                  |
+        +--------+---------+
+                 |
+                 v
+          +----------------+
+          |   Output Agent |
+          | (Native Audio  |
+          |  & HUD Frames) |
+          +-------+--------+
+                  |
+                  v
+                +----------------+
+                |      User      |
+                |(Hands-free     |
+                | Cooking Guide) |
+                +----------------+
 ```
 
-## 🧩 Architectural Breakdown
+## 🧩 Google Technology Stack
 
-Inspired by the "Visual Guide to Real-time Multimodal AI", our architecture is divided into three critical tiers:
+This project is built 100% on the Google ecosystem to ensure seamless integration and performance:
 
-### 1. The Real-time Multimodal Stream
-Unlike traditional request-response APIs, CookLens maintains a single, persistent **BiDi (Bi-directional) WebSocket**. 
-*   **Upstream**: Consolidates raw PCM audio and JPEG image frames into a unified stream for Gemini.
-*   **Downstream**: Simultaneously receives native audio, text tokens, and tool metadata.
-
-### 2. The ADK Runner (Upstream/Downstream Loops)
-*   **Upstream Loop**: Actively monitors the client connection and buffers data into the `LiveRequestQueue`. This ensures that Gemini always "sees" and "hears" the most current frame and audio chunk.
-*   **Downstream Loop**: Listens to Gemini's responses. When the model invokes a `tool_call` (like `get_pantry`), the runner executes it and pushes the result back into the stream.
-
-### 3. Contextual Intelligence
-*   **Identity (Firebase Auth)**: Every session is tagged with a UID, allowing the **Pantry Tool** to fetch personalized data from **Cloud Firestore**.
-*   **Low-Latency Voice**: Using PCM 16/24kHz ensuring the "Live" session feels like a real phone call with a chef.
+1.  **AI Models**: Uses **Gemini 2.x Flash** via the **Multimodal Live API** for concurrent audio and vision processing.
+2.  **Orchestration**: Built with the **Google Agent Development Kit (ADK)** to manage tool execution and session state.
+3.  **Database**: **Google Cloud Firestore** provides persistent, high-performance storage for user pantry data.
+4.  **Hosting**: Containerized with **Docker** and deployed on **Google Cloud Run** for serverless scalability.
+5.  **Authentication**: **Firebase Auth (Google Sign-In)** provides secure, personalized user sessions.
+6.  **Development**: Utilizes **Google Vertex AI** / **AI Studio** environment for model optimization.
 
 ---
-*Built with ❤️ using Google Gemini Live & ADK.*
+![CookLens Architecture Diagram](./docs/images/architecture.png)
